@@ -17,6 +17,9 @@ android {
         ndk {
             abiFilters.add("arm64-v8a")
         }
+        // 将本库的 ProGuard 规则导出给使用方（app 模块），
+        // 保护 apksig 反射驱动的 ASN.1 编码器不被 R8 裁剪。
+        consumerProguardFiles("consumer-rules.pro")
     }
     buildTypes {
         named("release") {

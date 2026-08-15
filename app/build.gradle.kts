@@ -61,21 +61,26 @@ android {
             isUniversalApk = false
         }
     }
-    val signing =
+    val signing = signingConfigs.create("release") {
+        enableV1Signing = true
+        enableV2Signing = true
+        enableV3Signing = true
         if (System.getenv("CI") == "true" && !System.getenv("KEYSTORE_BASE64").isNullOrEmpty()) {
             val file = File.createTempFile("key", "jks")
             val bytes = Base64.getDecoder().decode(System.getenv("KEYSTORE_BASE64"))
             file.writeBytes(bytes)
-            signingConfigs.create("release") {
-                enableV1Signing = true
-                enableV2Signing = true
-                enableV3Signing = true
-                storeFile = file
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
-            }
-        } else null
+            storeFile = file
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
+        } else {
+            // 本地签名配置，请手动修改为你的密钥库信息
+            storeFile = file("D:/gr/autox/autox-release-key.jks")
+            storePassword = "cc5550"
+            keyAlias = "mykey"
+            keyPassword = "cc5550"
+        }
+    }
 
     buildTypes {
         named("debug") {
@@ -88,14 +93,12 @@ android {
             )
         }
         named("release") {
-            if (signing != null) {
-                signingConfig = signing
-            }
+            signingConfig = signing //绑定签名
             isShrinkResources = false
-            isMinifyEnabled = false
+            isMinifyEnabled = true
             setProguardFiles(
                 listOf(
-                    getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+                    getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
                 )
             )
         }
