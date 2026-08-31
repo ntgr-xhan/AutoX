@@ -74,6 +74,16 @@ open class AssetsProjectLauncher(
     }
 
     private fun runScript(activity: Activity?) {
+        // ===== 已有业务引擎存活则跳过重启（点图标不重复启动） =====
+        // 业务脚本（壳 execScript 的 zxauto_app，source 为 app.js）已在运行时，
+        // 直接结束当前启动流程并让已有界面留在前台，避免 CLEAR_TASK 清栈导致
+        // 业务 Activity 被销毁重建 → 界面空白 / 重复启动多个实例。
+        if (isBizEngineRunning()) {
+            Log.d(TAG, "runScript: 业务引擎已在运行，跳过重启")
+            activity?.finish()
+            return
+        }
+
         stop()
 
         try {
@@ -92,6 +102,29 @@ open class AssetsProjectLauncher(
             AutoJs.instance.globalConsole.error(e)
         }
 
+    }
+
+    /**
+     * 是否已有业务引擎（壳 execScript 的 zxauto_app）存活
+     * 判断依据：AutoX 已注册的脚本执行中，存在 source 名为 app（app.js 的 nameWithoutExtension）
+     * 且引擎未销毁的执行
+     * @return true=业务引擎已在运行
+     */
+    private fun isBizEngineRunning(): Boolean {
+        return try {
+            val service = AutoJs.instance.scriptEngineService
+            service.scriptExecutions.any { exec ->
+                try {
+                    val srcName = exec.source?.name ?: return@any false
+                    val isBiz = srcName == "app" || srcName.contains("zxauto_app")
+                    isBiz && exec.engine?.isDestroyed == false
+                } catch (e: Exception) {
+                    false
+                }
+            }
+        } catch (e: Exception) {
+            false
+        }
     }
 
     private fun prepare() {

@@ -33,9 +33,7 @@
 
         <activity
             android:name="com.stardust.auojs.inrt.SplashActivity"
-            android:clearTaskOnLaunch="true"
             android:exported="true"
-            android:finishOnTaskLaunch="true"
             android:process="@string/text_script_process_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
